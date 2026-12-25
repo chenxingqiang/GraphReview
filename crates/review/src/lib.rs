@@ -1,5 +1,7 @@
+mod concurrent;
 mod gate;
 
+pub use concurrent::{review_concurrent, split_shards, ConcurrentReview, ReviewShard};
 pub use gate::{findings_to_comments, impact_files, scope_findings, write_ocr_rule, LineComment};
 
 use anyhow::Result;
@@ -84,8 +86,23 @@ fn from_ocr(ocr: OcrReview, graph: &CodeGraph, impact: &ImpactReport) -> ReviewR
 }
 
 fn heuristic_review(diff: &DiffReport, impact: &ImpactReport) -> ReviewResult {
+    let graph = CodeGraph::default();
+    let mut findings = heuristic_review_symbols(&diff.symbols, impact, &graph);
+    findings.sort_by(|a, b| a.file.cmp(&b.file).then(a.line.cmp(&b.line)));
+    ReviewResult {
+        engine: "builtin".into(),
+        findings,
+        ocr_status: Some("ocr CLI not available; used graph-based reviewer".into()),
+    }
+}
+
+pub fn heuristic_review_symbols(
+    symbols: &[graphreview_git_diff::ChangedSymbol],
+    impact: &ImpactReport,
+    graph: &CodeGraph,
+) -> Vec<Finding> {
     let mut findings = Vec::new();
-    for (index, symbol) in diff.symbols.iter().enumerate() {
+    for (index, symbol) in symbols.iter().enumerate() {
         let related: Vec<String> = impact
             .related_tests
             .iter()
@@ -130,12 +147,9 @@ fn heuristic_review(diff: &DiffReport, impact: &ImpactReport) -> ReviewResult {
             impact_path: path,
             verified: false,
         });
+        let _ = graph;
     }
-    ReviewResult {
-        engine: "builtin".into(),
-        findings,
-        ocr_status: Some("ocr CLI not available; used graph-based reviewer".into()),
-    }
+    findings
 }
 
 pub fn impact_path_for(

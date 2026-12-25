@@ -4,7 +4,7 @@ use graphreview_git_diff::{analyze_patch, git_root};
 use graphreview_graph::indexed_files;
 use graphreview_impact::ImpactReport;
 use graphreview_review::{
-    findings_to_comments, impact_files, review_change, scope_findings, write_ocr_background,
+    findings_to_comments, impact_files, review_concurrent, scope_findings, write_ocr_background,
     write_ocr_rule, LineComment,
 };
 use graphreview_sandbox::{run_repo_tests, RepoTestRun, TestOutcome};
@@ -45,6 +45,8 @@ pub struct GateReport {
     pub recommendation_label: String,
     pub impact: ImpactReport,
     pub comments: Vec<LineComment>,
+    pub review_mode: String,
+    pub review_shards: usize,
     pub tests: GateTests,
     pub audit: GateAudit,
 }
@@ -104,8 +106,9 @@ pub fn run_gate(input: &GateInput) -> Result<GateReport> {
     let rule = output_dir.join("ocr-rule.json");
     write_ocr_rule(&rule, &allowed)?;
 
-    let review = review_change(&root, &diff, &graph, &impact, Some(&background))?;
-    let scoped = scope_findings(&review.findings, &allowed);
+    let concurrent = review_concurrent(&diff, &graph, &impact, 4);
+    commands.extend(concurrent.commands.clone());
+    let scoped = scope_findings(&concurrent.result.findings, &allowed);
     let comments = findings_to_comments(&scoped);
 
     let mut selected_files: Vec<String> = impact
@@ -150,6 +153,8 @@ pub fn run_gate(input: &GateInput) -> Result<GateReport> {
         recommendation_label: recommendation.label().to_string(),
         impact,
         comments,
+        review_mode: concurrent.mode,
+        review_shards: concurrent.shards.len(),
         tests: GateTests {
             sandbox: repo_test
                 .as_ref()
@@ -230,6 +235,12 @@ pub fn render_gate_markdown(report: &GateReport) -> String {
             test.name, test.file, test.start_line
         ));
     }
+
+    out.push_str("\n## 并发审查\n\n");
+    out.push_str(&format!(
+        "模式：`{}`  \n分片数：{}\n",
+        report.review_mode, report.review_shards
+    ));
 
     out.push_str("\n## 审查意见\n\n");
     if report.comments.is_empty() {

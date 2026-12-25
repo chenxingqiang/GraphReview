@@ -211,6 +211,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "graphreview-adapter-orca"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "graphreview-adapter-spannercg"
 version = "0.1.0"
 dependencies = [
@@ -243,6 +252,7 @@ name = "graphreview-core"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "graphreview-adapter-orca",
  "graphreview-adapter-spannercg",
  "graphreview-evidence",
  "graphreview-formal",
@@ -253,6 +263,7 @@ dependencies = [
  "graphreview-sandbox",
  "serde",
  "serde_json",
+ "walkdir",
 ]
 
 [[package]]
@@ -323,6 +334,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "graphreview-adapter-ocr",
+ "graphreview-adapter-orca",
  "graphreview-git-diff",
  "graphreview-graph",
  "graphreview-impact",

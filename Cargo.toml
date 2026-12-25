@@ -13,6 +13,7 @@ members = [
     "adapters/spannercg",
     "adapters/open-code-review",
     "adapters/sandbox-runtime",
+    "adapters/orca",
 ]
 
 [workspace.package]
@@ -45,3 +46,4 @@ graphreview-evidence = { path = "crates/evidence" }
 graphreview-adapter-spannercg = { path = "adapters/spannercg" }
 graphreview-adapter-ocr = { path = "adapters/open-code-review" }
 graphreview-adapter-srt = { path = "adapters/sandbox-runtime" }
+graphreview-adapter-orca = { path = "adapters/orca" }
