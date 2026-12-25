@@ -1,12 +1,14 @@
 mod assess;
 mod eval;
 mod gate;
+mod issues;
 mod pipeline;
 mod rsi;
 
 pub use assess::{run_assess, AssessReport};
 pub use eval::{evaluate_policies, Policy, PolicyScore};
 pub use gate::{run_gate, GateInput, GateReport, MergeRecommendation};
+pub use issues::{publish_gate_issues, publish_review_issues, IssuePublish};
 pub use pipeline::{
     run_diff, run_formal, run_impact, run_review, run_verify, PipelineOptions, ReviewBundle,
 };

@@ -34,6 +34,7 @@ export PATH="$PWD/target/release:$PATH"
 graphreview diff --base main
 graphreview impact --base main
 graphreview review --base main
+# review / gate 发现已验证问题后，会用 gh 自动提交 GitHub issue
 graphreview formal --base main
 graphreview gate --repo . --base main --head HEAD
 graphreview gate --repo . --diff change.diff

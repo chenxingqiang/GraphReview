@@ -177,6 +177,18 @@ pub fn run_gate(input: &GateInput) -> Result<GateReport> {
         },
     };
     write_gate_report(&report, &output_dir)?;
+    let issue_comments: Vec<(String, u32, String)> = report
+        .comments
+        .iter()
+        .map(|comment| {
+            (
+                comment.path.clone(),
+                comment.start_line,
+                comment.content.clone(),
+            )
+        })
+        .collect();
+    crate::issues::publish_gate_issues(&root, &report.recommendation_label, &issue_comments)?;
     record_outcome(
         &root,
         &Outcome {
