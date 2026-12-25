@@ -109,6 +109,7 @@ pub fn run_review(options: &PipelineOptions) -> Result<ReviewReport> {
         started.elapsed(),
     );
     write_reports(&report, &output_dir)?;
+    crate::issues::publish_review_issues(&root, &report)?;
     let policy = crate::rsi::load_active_policy(&root);
     crate::rsi::record_outcome(
         &root,
