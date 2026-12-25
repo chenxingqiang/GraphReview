@@ -1,0 +1,19 @@
+[package]
+name = "graphreview-formal"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Formal equivalence and contract checking for changed functions"
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+tree-sitter.workspace = true
+tree-sitter-python.workspace = true
+tree-sitter-typescript.workspace = true
+graphreview-git-diff.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

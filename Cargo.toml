@@ -1,0 +1,47 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/cli",
+    "crates/core",
+    "crates/git-diff",
+    "crates/graph",
+    "crates/impact",
+    "crates/review",
+    "crates/sandbox",
+    "crates/formal",
+    "crates/evidence",
+    "adapters/spannercg",
+    "adapters/open-code-review",
+    "adapters/sandbox-runtime",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/chenxingqiang/GraphReview"
+rust-version = "1.85"
+
+[workspace.dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+tree-sitter = "=0.24.7"
+tree-sitter-python = "=0.23.6"
+tree-sitter-typescript = "=0.23.2"
+walkdir = "2"
+
+graphreview-core = { path = "crates/core" }
+graphreview-git-diff = { path = "crates/git-diff" }
+graphreview-graph = { path = "crates/graph" }
+graphreview-impact = { path = "crates/impact" }
+graphreview-review = { path = "crates/review" }
+graphreview-sandbox = { path = "crates/sandbox" }
+graphreview-formal = { path = "crates/formal" }
+graphreview-evidence = { path = "crates/evidence" }
+graphreview-adapter-spannercg = { path = "adapters/spannercg" }
+graphreview-adapter-ocr = { path = "adapters/open-code-review" }
+graphreview-adapter-srt = { path = "adapters/sandbox-runtime" }
