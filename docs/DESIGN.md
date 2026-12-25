@@ -73,12 +73,12 @@ graphreview eval
 
 `review` runs the full pipeline and writes `.graphreview/report.{json,md,html}`.
 
-## RSI (recorded, not autonomous)
+## RSI
 
-Phase 1 stores:
+Gate and review load the active traversal policy from `.graphreview/rsi/active.json`, or policy `B` when none has been promoted. Each run appends the selected tests and policy to `.graphreview/rsi/outcomes.jsonl`.
 
-- policy definitions (`evolution/policies/`)
-- replay fixtures (`benchmarks/`)
-- scores for recall, verified-evidence rate, test count, and runtime
+```bash
+graphreview eval --expected-test test_invoice_rounding --promote
+```
 
-A policy is promoted only after holdout evaluation. Candidate-policy generation stays outside the scorer.
+`--promote` scores the candidate policies, then replays the winner as a holdout. The policy is written to `active.json` only when that holdout still selects the expected test and the winner does not score below the current policy. Candidate-policy generation stays outside the scorer.

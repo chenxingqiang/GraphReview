@@ -26,7 +26,7 @@ impl PipelineOptions {
             repo: repo.into(),
             base: base.into(),
             head: "HEAD".into(),
-            max_depth: 6,
+            max_depth: 0,
             skip_verify: false,
         }
     }
@@ -53,7 +53,12 @@ pub fn run_impact(options: &PipelineOptions) -> Result<(DiffReport, CodeGraph, I
         .into_iter()
         .cloned()
         .collect::<Vec<_>>();
-    let impact = analyze_impact(&graph, &modified, options.max_depth)?;
+    let depth = if options.max_depth == 0 {
+        crate::rsi::load_active_policy(&root).max_depth
+    } else {
+        options.max_depth
+    };
+    let impact = analyze_impact(&graph, &modified, depth)?;
     Ok((diff, graph, impact))
 }
 
@@ -104,6 +109,22 @@ pub fn run_review(options: &PipelineOptions) -> Result<ReviewReport> {
         started.elapsed(),
     );
     write_reports(&report, &output_dir)?;
+    let policy = crate::rsi::load_active_policy(&root);
+    crate::rsi::record_outcome(
+        &root,
+        &crate::rsi::Outcome {
+            head: report.diff.head.clone(),
+            policy_id: policy.id,
+            max_depth: policy.max_depth,
+            selected_tests: report
+                .impact
+                .selected_tests
+                .iter()
+                .map(|test| test.name.clone())
+                .collect(),
+            recommendation: None,
+        },
+    )?;
     let backend = probe()?;
     std::fs::write(
         output_dir.join("backend.json"),

@@ -1,4 +1,5 @@
 use crate::pipeline::PipelineOptions;
+use crate::rsi::{load_active_policy, record_outcome, Outcome};
 use anyhow::{Context, Result};
 use graphreview_git_diff::{analyze_patch, git_root};
 use graphreview_graph::indexed_files;
@@ -47,6 +48,8 @@ pub struct GateReport {
     pub comments: Vec<LineComment>,
     pub review_mode: String,
     pub review_shards: usize,
+    pub policy_id: String,
+    pub max_depth: usize,
     pub tests: GateTests,
     pub audit: GateAudit,
 }
@@ -95,7 +98,8 @@ pub fn run_gate(input: &GateInput) -> Result<GateReport> {
         .into_iter()
         .cloned()
         .collect::<Vec<_>>();
-    let mut impact = graphreview_impact::analyze_impact(&graph, &modified, 6)?;
+    let policy = load_active_policy(&root);
+    let mut impact = graphreview_impact::analyze_impact(&graph, &modified, policy.max_depth)?;
     sort_impact(&mut impact);
 
     let output_dir = root.join(".graphreview");
@@ -155,6 +159,8 @@ pub fn run_gate(input: &GateInput) -> Result<GateReport> {
         comments,
         review_mode: concurrent.mode,
         review_shards: concurrent.shards.len(),
+        policy_id: policy.id.clone(),
+        max_depth: policy.max_depth,
         tests: GateTests {
             sandbox: repo_test
                 .as_ref()
@@ -171,6 +177,21 @@ pub fn run_gate(input: &GateInput) -> Result<GateReport> {
         },
     };
     write_gate_report(&report, &output_dir)?;
+    record_outcome(
+        &root,
+        &Outcome {
+            head: report.head.clone(),
+            policy_id: report.policy_id.clone(),
+            max_depth: report.max_depth,
+            selected_tests: report
+                .impact
+                .selected_tests
+                .iter()
+                .map(|test| test.name.clone())
+                .collect(),
+            recommendation: Some(report.recommendation_label.clone()),
+        },
+    )?;
     Ok(report)
 }
 
@@ -238,8 +259,8 @@ pub fn render_gate_markdown(report: &GateReport) -> String {
 
     out.push_str("\n## 并发审查\n\n");
     out.push_str(&format!(
-        "模式：`{}`  \n分片数：{}\n",
-        report.review_mode, report.review_shards
+        "模式：`{}`  \n分片数：{}  \n策略：`{}`（深度 {}）\n",
+        report.review_mode, report.review_shards, report.policy_id, report.max_depth
     ));
 
     out.push_str("\n## 审查意见\n\n");

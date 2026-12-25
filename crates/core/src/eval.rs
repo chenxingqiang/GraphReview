@@ -62,6 +62,11 @@ pub fn evaluate_policies(repo: &Path, base: &str, expected_test: &str) -> Result
             score: recall - cost,
         });
     }
-    scores.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap());
+    scores.sort_by(|a, b| {
+        b.score
+            .partial_cmp(&a.score)
+            .unwrap()
+            .then(a.policy_id.cmp(&b.policy_id))
+    });
     Ok(scores)
 }
