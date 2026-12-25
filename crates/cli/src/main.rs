@@ -1,8 +1,8 @@
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use graphreview_core::{
-    evaluate_policies, run_diff, run_formal, run_gate, run_impact, run_review, run_verify,
-    GateInput, PipelineOptions,
+    evaluate_policies, run_assess, run_diff, run_formal, run_gate, run_impact, run_review,
+    run_verify, GateInput, PipelineOptions,
 };
 use std::path::PathBuf;
 use std::process::Command;
@@ -39,6 +39,13 @@ enum Commands {
         repo: PathBuf,
         #[arg(long, default_value_t = 6)]
         depth: usize,
+    },
+    /// Assess history links, reliability, value, outlook, and security.
+    Assess {
+        #[arg(long, default_value = ".")]
+        repo: PathBuf,
+        #[arg(long, default_value_t = 50)]
+        limit: usize,
     },
     /// Merge gate: impact, scoped review, sandboxed repo tests, recommendation.
     Gate {
@@ -122,6 +129,14 @@ fn main() -> Result<()> {
             options.max_depth = depth;
             let (_diff, _graph, impact) = run_impact(&options)?;
             println!("{}", serde_json::to_string_pretty(&impact)?);
+        }
+        Commands::Assess { repo, limit } => {
+            let report = run_assess(&repo, limit)?;
+            print!(
+                "{}",
+                std::fs::read_to_string(repo.join(".graphreview/assess.md")).unwrap_or_default()
+            );
+            let _ = report;
         }
         Commands::Gate {
             repo,

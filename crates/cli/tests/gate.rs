@@ -90,6 +90,8 @@ fn gate_rejects_failing_tests_and_stays_stable() {
             && comment["start_line"].as_u64().unwrap() >= 1
     }));
     assert_eq!(report["recommendation"], "reject");
+    assert_eq!(report["review_mode"], "local-concurrent");
+    assert!(report["review_shards"].as_u64().unwrap() >= 1);
     assert_eq!(report["recommendation_label"], "因测试失败退回");
     let markdown = fs::read_to_string(repo.path().join(".graphreview/gate.md")).unwrap();
     assert!(markdown.contains("不建议合并"), "{markdown}");

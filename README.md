@@ -37,6 +37,12 @@ graphreview review --base main
 graphreview formal --base main
 graphreview gate --repo . --base main --head HEAD
 graphreview gate --repo . --diff change.diff
+graphreview assess --repo .
+```
+
+`assess` 并发对照历史提交，评估变化是否可靠、价值是否足够，并给出存活预判和安全检测结果。详见 [docs/ASSESS.md](docs/ASSESS.md)。
+
+```bash
 graphreview report --open
 ```
 
@@ -59,7 +65,7 @@ The pricing fixture changes `calculate_price()` from rounding to truncation. Inv
 1. **Diff** — changed files, lines, and symbols.
 2. **Graph** — Tree-sitter index of Python and TypeScript, stored in SQLite.
 3. **Impact** — direct callers, transitive callers, dependencies, related tests.
-4. **Review** — Open Code Review when `ocr` is installed; otherwise a graph-based reviewer.
+4. **Review** — concurrent shards over the impact surface. Orca orchestration is used when the Orca runtime is available; otherwise local workers review in parallel. Open Code Review remains available for the non-gate review command.
 5. **Verify** — run selected tests on base and head, optionally through Anthropic `srt`.
 6. **Formal** — translate changed functions into a small arithmetic IR and check equivalence plus rounding contracts. Z3 is used when the fragment is linear; otherwise the built-in checker searches for counterexamples.
 7. **Evidence** — promote findings that have a base-pass / head-fail test or a formal counterexample.
