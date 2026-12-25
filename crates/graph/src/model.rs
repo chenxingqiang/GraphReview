@@ -84,5 +84,8 @@ pub fn is_test_symbol(file: &str, name: &str) -> bool {
         || file_name.ends_with(".spec.ts")
         || file_name.ends_with(".spec.tsx")
         || file_name.ends_with(".test.js");
-    in_test_file && (name.starts_with("test_") || name.starts_with("test") || in_test_file)
+    if !in_test_file {
+        return false;
+    }
+    name.starts_with("test_") || name.starts_with("test")
 }

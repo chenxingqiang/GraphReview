@@ -35,6 +35,8 @@ graphreview diff --base main
 graphreview impact --base main
 graphreview review --base main
 graphreview formal --base main
+graphreview gate --repo . --base main --head HEAD
+graphreview gate --repo . --diff change.diff
 graphreview report --open
 ```
 

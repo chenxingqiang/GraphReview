@@ -88,6 +88,8 @@ pub fn run_review(options: &PipelineOptions) -> Result<ReviewReport> {
             tests: vec![],
             passed: 0,
             failed: 0,
+            commands: vec![],
+            repo_test: None,
         }
     } else {
         verify_tests(&root, &diff.merge_base, &diff.head, &impact.selected_tests)?

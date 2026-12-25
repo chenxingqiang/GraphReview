@@ -117,8 +117,15 @@ pub fn analyze_impact(
         }
     }
 
+    for symbol in modified {
+        if symbol.kind == SymbolKind::Test && !related_tests.iter().any(|test| test.id == symbol.id)
+        {
+            related_tests.push(symbol.clone());
+        }
+    }
     related_tests.sort_by(|a, b| a.file.cmp(&b.file).then(a.name.cmp(&b.name)));
     related_tests.dedup_by(|a, b| a.id == b.id);
+    direct_callers.sort_by(|a, b| a.file.cmp(&b.file).then(a.name.cmp(&b.name)));
     transitive_callers.retain(|symbol| {
         !direct_callers.iter().any(|direct| direct.id == symbol.id)
             && symbol.kind != SymbolKind::Test

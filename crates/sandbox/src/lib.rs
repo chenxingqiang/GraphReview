@@ -50,6 +50,19 @@ pub struct VerificationReport {
     pub tests: Vec<ComparedTest>,
     pub passed: usize,
     pub failed: usize,
+    #[serde(default)]
+    pub commands: Vec<String>,
+    #[serde(default)]
+    pub repo_test: Option<RepoTestRun>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RepoTestRun {
+    pub command: String,
+    pub outcome: TestOutcome,
+    pub stdout: String,
+    pub stderr: String,
+    pub sandbox: String,
 }
 
 pub fn verify_tests(
@@ -64,6 +77,8 @@ pub fn verify_tests(
             tests: vec![],
             passed: 0,
             failed: 0,
+            commands: vec![],
+            repo_test: None,
         });
     }
 
@@ -116,6 +131,78 @@ pub fn verify_tests(
         tests: compared,
         passed,
         failed,
+        commands: vec![],
+        repo_test: None,
+    })
+}
+
+pub fn detect_repo_test_command(repo: &Path) -> Option<(String, Vec<String>)> {
+    if repo.join("pytest.ini").exists()
+        || repo.join("pyproject.toml").exists()
+        || repo.join("tests").is_dir()
+    {
+        return Some((
+            "python3".into(),
+            vec!["-m".into(), "pytest".into(), "-q".into()],
+        ));
+    }
+    if repo.join("package.json").exists() {
+        return Some(("npm".into(), vec!["test".into()]));
+    }
+    if repo.join("Cargo.toml").exists() {
+        return Some(("cargo".into(), vec!["test".into(), "--offline".into()]));
+    }
+    None
+}
+
+pub fn run_repo_tests(repo: &Path, head: &str, test_files: &[String]) -> Result<RepoTestRun> {
+    let work = tempfile::tempdir()?;
+    let head_dir = work.path().join("head");
+    add_worktree(repo, &head_dir, head)?;
+    let settings_path = work.path().join("sandbox.json");
+    write_settings(&settings_path, &SandboxSettings::default())?;
+
+    let (program, mut args) = detect_repo_test_command(&head_dir)
+        .ok_or_else(|| anyhow!("no repository test command detected"))?;
+    if program == "python3" && !test_files.is_empty() {
+        let scoped: Vec<String> = test_files
+            .iter()
+            .filter(|file| file.starts_with("tests/") || file.contains("/tests/"))
+            .filter(|file| !file.starts_with("examples/"))
+            .cloned()
+            .collect();
+        if !scoped.is_empty() {
+            args.extend(scoped);
+        } else {
+            args.push("tests".into());
+        }
+    }
+    let command = format!("{program} {}", args.join(" "));
+    let result = run_command(
+        &head_dir,
+        &program,
+        &args,
+        Some(&settings_path),
+        Duration::from_secs(180),
+    )?;
+    let _ = remove_worktree(repo, &head_dir);
+    let outcome = if result.status == 0 {
+        TestOutcome::Pass
+    } else if result.status == 124 {
+        TestOutcome::Error
+    } else {
+        TestOutcome::Fail
+    };
+    Ok(RepoTestRun {
+        command: if result.sandbox == "srt" {
+            format!("srt --settings sandbox.json -- {command}")
+        } else {
+            command
+        },
+        outcome,
+        stdout: trim_output(&result.stdout, &result.stderr),
+        stderr: String::new(),
+        sandbox: result.sandbox,
     })
 }
 
