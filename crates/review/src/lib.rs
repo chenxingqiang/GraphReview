@@ -1,3 +1,7 @@
+mod gate;
+
+pub use gate::{findings_to_comments, impact_files, scope_findings, write_ocr_rule, LineComment};
+
 use anyhow::Result;
 use graphreview_adapter_ocr::{ocr_available, run_ocr_review, OcrReview};
 use graphreview_git_diff::DiffReport;

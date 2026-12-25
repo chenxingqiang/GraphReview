@@ -66,6 +66,41 @@ pub fn analyze_diff(repo: &Path, base: &str, head: &str) -> Result<DiffReport> {
     })
 }
 
+pub fn analyze_patch(repo: &Path, patch: &str) -> Result<DiffReport> {
+    let repo_root = git_root(repo)?;
+    let line_map = parse_changed_lines(patch);
+    let mut files = Vec::new();
+    for (path, (added_lines, deleted_lines)) in line_map {
+        let status = if added_lines.is_empty() {
+            FileStatus::Deleted
+        } else if deleted_lines.is_empty() {
+            FileStatus::Added
+        } else {
+            FileStatus::Modified
+        };
+        files.push(ChangedFile {
+            path,
+            status,
+            added_lines,
+            deleted_lines,
+        });
+    }
+    files.sort_by(|a, b| a.path.cmp(&b.path));
+    let head = git(&repo_root, &["rev-parse", "HEAD"])
+        .unwrap_or_else(|_| "WORKTREE".into())
+        .trim()
+        .to_string();
+    let symbols = changed_symbols_from_worktree(&repo_root, &files)?;
+    Ok(DiffReport {
+        repo_root: repo_root.to_string_lossy().to_string(),
+        base: "DIFF".into(),
+        head,
+        merge_base: "DIFF".into(),
+        files,
+        symbols,
+    })
+}
+
 pub fn git_root(start: &Path) -> Result<PathBuf> {
     let output = git(start, &["rev-parse", "--show-toplevel"])?;
     Ok(PathBuf::from(output.trim()))
@@ -113,7 +148,7 @@ fn changed_files(repo: &Path, merge_base: &str, head: &str) -> Result<Vec<Change
     Ok(files)
 }
 
-fn parse_changed_lines(patch: &str) -> HashMap<String, (Vec<u32>, Vec<u32>)> {
+pub fn parse_changed_lines(patch: &str) -> HashMap<String, (Vec<u32>, Vec<u32>)> {
     let mut map: HashMap<String, (BTreeSet<u32>, BTreeSet<u32>)> = HashMap::new();
     let mut current: Option<String> = None;
     let mut old_line = 0u32;
@@ -201,13 +236,8 @@ fn changed_symbols(
                 .iter()
                 .find(|candidate| candidate.name == symbol.name);
             let change = match (base_match, overlaps_add, file.status) {
-                (None, _, FileStatus::Added) | (None, _, _) => SymbolChange::Added,
+                (None, true, _) | (None, _, FileStatus::Added) => SymbolChange::Added,
                 (Some(_), true, _) => SymbolChange::Modified,
-                (Some(base), false, _)
-                    if base.start_line != symbol.start_line || base.end_line != symbol.end_line =>
-                {
-                    SymbolChange::Modified
-                }
                 _ => continue,
             };
             seen_head.insert(symbol.name.clone());
@@ -243,7 +273,71 @@ fn changed_symbols(
             }
         }
     }
+    changed = innermost_symbols(changed);
+    changed.sort_by(|a, b| a.file.cmp(&b.file).then(a.start_line.cmp(&b.start_line)));
     Ok(changed)
+}
+
+fn changed_symbols_from_worktree(repo: &Path, files: &[ChangedFile]) -> Result<Vec<ChangedSymbol>> {
+    let mut changed = Vec::new();
+    for file in files {
+        if language_for_path(Path::new(&file.path)).is_none() {
+            continue;
+        }
+        let path = repo.join(&file.path);
+        if !path.exists() {
+            continue;
+        }
+        let source = std::fs::read_to_string(&path)?;
+        let symbols = index_file(&file.path, &source)?.symbols;
+        for symbol in symbols {
+            let overlaps = file
+                .added_lines
+                .iter()
+                .any(|line| symbol.start_line <= *line && *line <= symbol.end_line);
+            if overlaps {
+                changed.push(ChangedSymbol {
+                    name: symbol.name.clone(),
+                    file: file.path.clone(),
+                    start_line: symbol.start_line,
+                    end_line: symbol.end_line,
+                    change: if file.status == FileStatus::Added {
+                        SymbolChange::Added
+                    } else {
+                        SymbolChange::Modified
+                    },
+                    head_id: Some(symbol.id.clone()),
+                    base_id: None,
+                });
+            }
+        }
+    }
+    changed = innermost_symbols(changed);
+    changed.sort_by(|a, b| a.file.cmp(&b.file).then(a.start_line.cmp(&b.start_line)));
+    Ok(changed)
+}
+
+fn innermost_symbols(symbols: Vec<ChangedSymbol>) -> Vec<ChangedSymbol> {
+    symbols
+        .iter()
+        .filter(|symbol| {
+            let enclosing_class = symbol
+                .name
+                .chars()
+                .next()
+                .map(|ch| ch.is_uppercase())
+                .unwrap_or(false);
+            !enclosing_class
+                || !symbols.iter().any(|other| {
+                    other.file == symbol.file
+                        && other.start_line >= symbol.start_line
+                        && other.end_line <= symbol.end_line
+                        && (other.start_line > symbol.start_line
+                            || other.end_line < symbol.end_line)
+                })
+        })
+        .cloned()
+        .collect()
 }
 
 fn symbols_at_ref(repo: &Path, rev: &str, path: &str) -> Result<Vec<Symbol>> {

@@ -1,7 +1,8 @@
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use graphreview_core::{
-    evaluate_policies, run_diff, run_formal, run_impact, run_review, run_verify, PipelineOptions,
+    evaluate_policies, run_diff, run_formal, run_gate, run_impact, run_review, run_verify,
+    GateInput, PipelineOptions,
 };
 use std::path::PathBuf;
 use std::process::Command;
@@ -38,6 +39,17 @@ enum Commands {
         repo: PathBuf,
         #[arg(long, default_value_t = 6)]
         depth: usize,
+    },
+    /// Merge gate: impact, scoped review, sandboxed repo tests, recommendation.
+    Gate {
+        #[arg(long, default_value = ".")]
+        repo: PathBuf,
+        #[arg(long)]
+        base: Option<String>,
+        #[arg(long)]
+        head: Option<String>,
+        #[arg(long)]
+        diff: Option<PathBuf>,
     },
     /// Run graph analysis, review, verification, and write reports.
     Review {
@@ -110,6 +122,24 @@ fn main() -> Result<()> {
             options.max_depth = depth;
             let (_diff, _graph, impact) = run_impact(&options)?;
             println!("{}", serde_json::to_string_pretty(&impact)?);
+        }
+        Commands::Gate {
+            repo,
+            base,
+            head,
+            diff,
+        } => {
+            let report = run_gate(&GateInput {
+                repo: repo.clone(),
+                base,
+                head,
+                diff_file: diff,
+            })?;
+            println!("{}", report.recommendation_label);
+            print!(
+                "{}",
+                std::fs::read_to_string(repo.join(".graphreview/gate.md")).unwrap_or_default()
+            );
         }
         Commands::Review {
             base,

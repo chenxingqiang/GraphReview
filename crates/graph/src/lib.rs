@@ -60,6 +60,34 @@ pub fn index_repository(root: &Path) -> Result<CodeGraph> {
     Ok(CodeGraph { symbols, edges })
 }
 
+pub fn indexed_files(root: &Path) -> Result<Vec<String>> {
+    let mut files = Vec::new();
+    for entry in WalkDir::new(root).into_iter().filter_entry(|entry| {
+        if entry.file_type().is_dir() {
+            let name = entry.file_name().to_string_lossy();
+            return !SKIP_DIRS.iter().any(|skip| *skip == name);
+        }
+        true
+    }) {
+        let entry = entry?;
+        if !entry.file_type().is_file() {
+            continue;
+        }
+        let path = entry.path();
+        if language_for_path(path).is_none() {
+            continue;
+        }
+        files.push(
+            path.strip_prefix(root)
+                .unwrap_or(path)
+                .to_string_lossy()
+                .replace('\\', "/"),
+        );
+    }
+    files.sort();
+    Ok(files)
+}
+
 pub fn index_paths(root: &Path, files: &[PathBuf]) -> Result<CodeGraph> {
     let mut symbols = Vec::new();
     let mut pending_calls = Vec::new();

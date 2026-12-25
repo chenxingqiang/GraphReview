@@ -6,6 +6,8 @@ graphreview impact --base main
 graphreview review --base main
 graphreview verify --base main
 graphreview formal --base main
+graphreview gate --repo . --base <commit> --head <commit>
+graphreview gate --repo . --diff change.diff
 graphreview report --format markdown
 graphreview report --open
 graphreview eval --expected-test test_invoice_rounding

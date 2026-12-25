@@ -1,7 +1,9 @@
 mod eval;
+mod gate;
 mod pipeline;
 
 pub use eval::{evaluate_policies, Policy, PolicyScore};
+pub use gate::{run_gate, GateInput, GateReport, MergeRecommendation};
 pub use pipeline::{
     run_diff, run_formal, run_impact, run_review, run_verify, PipelineOptions, ReviewBundle,
 };

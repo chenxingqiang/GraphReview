@@ -114,7 +114,7 @@ pub fn run_command(
         .env("PATH", path)
         .env("HOME", real_home)
         .env("LANG", "C.UTF-8")
-        .env("PYTHONPATH", cwd)
+        .env("PYTHONPATH", python_path(cwd))
         .env("PYTHONDONTWRITEBYTECODE", "1")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -135,7 +135,7 @@ pub fn run_command(
                 std::env::var("HOME").unwrap_or_else(|_| cwd.display().to_string()),
             )
             .env("LANG", "C.UTF-8")
-            .env("PYTHONPATH", cwd)
+            .env("PYTHONPATH", python_path(cwd))
             .env("PYTHONDONTWRITEBYTECODE", "1")
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
@@ -148,6 +148,15 @@ pub fn run_command(
         );
     }
     Ok(result)
+}
+
+fn python_path(cwd: &Path) -> String {
+    let src = cwd.join("src");
+    if src.is_dir() {
+        format!("{}:{}", src.display(), cwd.display())
+    } else {
+        cwd.display().to_string()
+    }
 }
 
 fn srt_setup_failed(result: &CommandResult) -> bool {
