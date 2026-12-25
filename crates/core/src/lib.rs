@@ -1,7 +1,9 @@
+mod assess;
 mod eval;
 mod gate;
 mod pipeline;
 
+pub use assess::{run_assess, AssessReport};
 pub use eval::{evaluate_policies, Policy, PolicyScore};
 pub use gate::{run_gate, GateInput, GateReport, MergeRecommendation};
 pub use pipeline::{
