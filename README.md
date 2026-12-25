@@ -1,1 +1,88 @@
 # GraphReview
+
+**See what your code changes actually affect.**
+
+Graph-powered code review with executable evidence and self-improving review strategies.
+
+- Understand code through dependency graphs.
+- Trace changes across the entire repository.
+- Verify findings with real tests.
+- Improve review strategies from feedback.
+- Visualize the impact of every pull request.
+
+> Understand the impact. Verify the change. Learn from every review.
+
+## Why GraphReview
+
+Typical AI review starts from a Git diff. GraphReview starts from the **impact** of a change: callers, dependencies, related tests, and whether those tests still pass.
+
+| Capability | Diff-centric review | GraphReview |
+|---|---|---|
+| Scope | Changed files and nearby context | Affected call chains |
+| Context | Search and file reads | Structured graph queries |
+| Judgment | Model reasoning | Graph analysis, review, and tests |
+| Tests | Optional CI | Directed base vs head verification |
+| Output | Line comments | Impact graph plus evidence |
+
+## Quick start
+
+```bash
+cargo build --release
+export PATH="$PWD/target/release:$PATH"
+
+# In a Git repository with a feature branch checked out:
+graphreview diff --base main
+graphreview impact --base main
+graphreview review --base main
+graphreview formal --base main
+graphreview report --open
+```
+
+`review` writes:
+
+- `.graphreview/report.json`
+- `.graphreview/report.md`
+- `.graphreview/report.html`
+
+## Demo
+
+The pricing fixture changes `calculate_price()` from rounding to truncation. Invoice and checkout tests pass on `main` and fail on the feature branch.
+
+```bash
+./scripts/demo.sh
+```
+
+## Pipeline
+
+1. **Diff** — changed files, lines, and symbols.
+2. **Graph** — Tree-sitter index of Python and TypeScript, stored in SQLite.
+3. **Impact** — direct callers, transitive callers, dependencies, related tests.
+4. **Review** — Open Code Review when `ocr` is installed; otherwise a graph-based reviewer.
+5. **Verify** — run selected tests on base and head, optionally through Anthropic `srt`.
+6. **Formal** — translate changed functions into a small arithmetic IR and check equivalence plus rounding contracts. Z3 is used when the fragment is linear; otherwise the built-in checker searches for counterexamples.
+7. **Evidence** — promote findings that have a base-pass / head-fail test or a formal counterexample.
+
+## Optional integrations
+
+```bash
+npm install -g @alibaba-group/open-code-review
+npm install -g @anthropic-ai/sandbox-runtime
+```
+
+SpannerCG can replace the local graph later. Phase 1 defaults to a local backend so a laptop install does not need Google Cloud Spanner.
+
+Untrusted third-party pull requests still need a stronger isolation boundary than process-level sandboxing.
+
+## RSI
+
+Phase 1 records traversal policies and scores them with `graphreview eval`. Phase 2 can promote a policy only after holdout replay. See [docs/DESIGN.md](docs/DESIGN.md).
+
+## Development
+
+```bash
+cargo test
+```
+
+## License
+
+MIT

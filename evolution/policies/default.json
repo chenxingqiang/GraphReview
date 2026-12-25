@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "policies": [
+    {
+      "id": "A",
+      "description": "Fixed reverse walk of three caller levels",
+      "max_depth": 3
+    },
+    {
+      "id": "B",
+      "description": "Deeper walk for library-style helpers",
+      "max_depth": 6
+    },
+    {
+      "id": "C",
+      "description": "Wide walk that prefers covering tests over extra hops",
+      "max_depth": 8
+    }
+  ],
+  "promotion_rule": "Promote only after holdout replay improves verified recall without dropping the minimum recall floor."
+}

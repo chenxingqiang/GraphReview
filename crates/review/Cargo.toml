@@ -1,0 +1,17 @@
+[package]
+name = "graphreview-review"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Review engine with Open Code Review adapter and offline fallback"
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+graphreview-git-diff.workspace = true
+graphreview-graph.workspace = true
+graphreview-impact.workspace = true
+graphreview-adapter-ocr.workspace = true

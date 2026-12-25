@@ -1,0 +1,9 @@
+{
+  "id": "pricing-rounding",
+  "base": "main",
+  "expected_modified": ["calculate_price"],
+  "expected_tests": ["test_invoice_rounding", "test_checkout"],
+  "expected_delta": {
+    "test_invoice_rounding": "candidate_regression"
+  }
+}

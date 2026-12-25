@@ -1,0 +1,21 @@
+[package]
+name = "graphreview-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Shared types and pipeline orchestration for GraphReview"
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+graphreview-git-diff.workspace = true
+graphreview-graph.workspace = true
+graphreview-impact.workspace = true
+graphreview-review.workspace = true
+graphreview-sandbox.workspace = true
+graphreview-formal.workspace = true
+graphreview-evidence.workspace = true
+graphreview-adapter-spannercg.workspace = true

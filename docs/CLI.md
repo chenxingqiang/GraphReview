@@ -1,0 +1,14 @@
+# GraphReview CLI
+
+```bash
+graphreview diff --base main
+graphreview impact --base main
+graphreview review --base main
+graphreview verify --base main
+graphreview formal --base main
+graphreview report --format markdown
+graphreview report --open
+graphreview eval --expected-test test_invoice_rounding
+```
+
+All commands accept `--repo <path>` and `--head <rev>`. `HEAD` is the default head.
