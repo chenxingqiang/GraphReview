@@ -1,8 +1,8 @@
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use graphreview_core::{
-    evaluate_policies, run_assess, run_diff, run_formal, run_gate, run_impact, run_review,
-    run_verify, GateInput, PipelineOptions,
+    evaluate_policies, promote_policies, run_assess, run_diff, run_formal, run_gate, run_impact,
+    run_review, run_verify, GateInput, PipelineOptions,
 };
 use std::path::PathBuf;
 use std::process::Command;
@@ -37,7 +37,7 @@ enum Commands {
         head: String,
         #[arg(long, default_value = ".")]
         repo: PathBuf,
-        #[arg(long, default_value_t = 6)]
+        #[arg(long, default_value_t = 0)]
         depth: usize,
     },
     /// Assess history links, reliability, value, outlook, and security.
@@ -66,7 +66,7 @@ enum Commands {
         head: String,
         #[arg(long, default_value = ".")]
         repo: PathBuf,
-        #[arg(long, default_value_t = 6)]
+        #[arg(long, default_value_t = 0)]
         depth: usize,
         #[arg(long)]
         skip_verify: bool,
@@ -106,6 +106,9 @@ enum Commands {
         repo: PathBuf,
         #[arg(long, default_value = "test_invoice_rounding")]
         expected_test: String,
+        /// Promote the winning policy only after the holdout replay selects the expected test.
+        #[arg(long)]
+        promote: bool,
     },
 }
 
@@ -209,9 +212,15 @@ fn main() -> Result<()> {
             base,
             repo,
             expected_test,
+            promote,
         } => {
-            let scores = evaluate_policies(&repo, &base, &expected_test)?;
-            println!("{}", serde_json::to_string_pretty(&scores)?);
+            if promote {
+                let promotion = promote_policies(&repo, &base, &expected_test)?;
+                println!("{}", serde_json::to_string_pretty(&promotion)?);
+            } else {
+                let scores = evaluate_policies(&repo, &base, &expected_test)?;
+                println!("{}", serde_json::to_string_pretty(&scores)?);
+            }
         }
     }
     Ok(())

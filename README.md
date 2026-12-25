@@ -83,7 +83,7 @@ Untrusted third-party pull requests still need a stronger isolation boundary tha
 
 ## RSI
 
-Phase 1 records traversal policies and scores them with `graphreview eval`. Phase 2 can promote a policy only after holdout replay. See [docs/DESIGN.md](docs/DESIGN.md).
+`graphreview eval --promote` scores traversal policies and promotes a winner only after holdout replay. Gate and review then use that active policy. See [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Development
 
